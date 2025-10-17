@@ -1,9 +1,37 @@
 # 📰 Dynamic Web Scraper - Live News Website
 
+> **🔥 NEW v3.0 ULTIMATE!** Dark mode, bookmarks, sentiment analysis, and 10+ advanced features!
+> 
+> **[📖 See v3.0 Ultimate README](README_V3_ULTIMATE.md)** | **[✨ View All Features](ULTIMATE_FEATURES_V3.md)**
+
 A fully functional web scraping application that fetches live news data and displays it on a modern, responsive website. Built with Python Flask, BeautifulSoup, and automated with APScheduler.
+
+## 🚀 Version Navigation
+
+- **[v3.0 ULTIMATE](README_V3_ULTIMATE.md)** - 🔥 **LATEST!** All features enabled
+- **[v2.0 Enhanced](FEATURES.md)** - Multi-source + Analytics
+- **v1.0 Basic** - This README (original version)
 
 ## 🎯 Features
 
+### v3.0 ULTIMATE Edition ⭐
+- 🌙 **Dark Mode** - Beautiful theme switcher
+- ⭐ **Bookmarks** - Save favorite articles
+- 😊 **Sentiment Analysis** - Auto-detect article mood
+- 📤 **Social Sharing** - Twitter, Facebook, LinkedIn
+- 📚 **Reading List** - Read later functionality
+- 🔥 **Trending Topics** - Keyword tag cloud
+- 📖 **Reading Time** - Estimated reading duration
+- 🔔 **Toast Notifications** - Instant feedback
+
+### v2.0 Enhanced
+- ✅ **Multi-Source Scraping** - BBC, CNN, Reuters
+- ✅ **Smart Categories** - Auto-categorization (8 types)
+- ✅ **Advanced Search** - Real-time filtering
+- ✅ **Analytics Dashboard** - Visual charts
+- ✅ **Export Data** - JSON/CSV downloads
+
+### v1.0 Core Features
 - ✅ **Live Web Scraping**: Scrapes real-time news from BBC News
 - ✅ **Database Storage**: Stores scraped data in SQLite database
 - ✅ **Automated Updates**: Cron job scheduler updates every 30 minutes
@@ -15,32 +43,42 @@ A fully functional web scraping application that fetches live news data and disp
 
 ## 🛠️ Technology Stack
 
-- **Backend**: Python 3.11, Flask
+- **Backend**: Python 3.13, Flask 3.0
 - **Web Scraping**: BeautifulSoup4, Requests
-- **Database**: SQLite3
+- **Database**: SQLite3 with optimized indexes
 - **Scheduler**: APScheduler (Cron Job)
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript
+- **Frontend**: HTML5, CSS3 (Variables), Vanilla JavaScript ES6+
 - **Deployment**: Docker, Gunicorn
+- **Features**: LocalStorage API, Sentiment Analysis, Trending Keywords
 
 ## 📁 Project Structure
 
 ```
 web-scraper-project/
-├── app.py                 # Main Flask application
-├── requirements.txt       # Python dependencies
-├── Dockerfile            # Docker configuration
-├── docker-compose.yml    # Docker Compose setup
-├── .gitignore           # Git ignore rules
-├── README.md            # This file
+├── app.py                       # Main Flask application (540 lines)
+├── requirements.txt             # Python dependencies
+├── Dockerfile                   # Docker configuration
+├── docker-compose.yml          # Docker Compose setup
+├── .gitignore                  # Git ignore rules
+├── README.md                   # This file
+├── README_V3_ULTIMATE.md       # 🔥 v3.0 Complete guide
+├── ULTIMATE_FEATURES_V3.md     # All features documentation
 ├── templates/
-│   └── index.html       # Main HTML template
+│   ├── ultimate.html           # 🔥 v3.0 Interface
+│   └── index.html              # v2.0 Interface
 ├── static/
 │   ├── css/
-│   │   └── style.css    # Styling
+│   │   ├── ultimate-styles.css # 🔥 v3.0 Styles (700+ lines)
+│   │   ├── enhanced-styles.css # v2.0 Styles
+│   │   └── style.css           # v1.0 Styles
 │   └── js/
-│       └── script.js    # Frontend JavaScript
-└── scraped_data.db      # SQLite database (auto-generated)
+│       ├── ultimate-script.js  # 🔥 v3.0 JavaScript (680+ lines)
+│       ├── enhanced-script.js  # v2.0 JavaScript
+│       └── script.js           # v1.0 JavaScript
+└── scraped_data.db             # SQLite database (auto-generated)
 ```
+
+**Total:** 3,500+ lines of code | 10+ advanced features
 
 ## 🚀 Quick Start
 

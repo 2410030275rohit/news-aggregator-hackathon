@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate News Scraper v3.0 - All Features Enabled</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ultimate-styles.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📰</text></svg>">
+</head>
+<body>
+    <!-- Header with Theme Toggle -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1>📰 Ultimate News Scraper v3.0</h1>
+                <div class="header-actions">
+                    <!-- Theme Toggle -->
+                    <div class="theme-toggle">
+                        <span class="theme-toggle-label">Theme</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <button class="btn-primary" id="refreshBtn" onclick="manualScrape()">🔄 Refresh Now</button>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="quick-stats">
+                <div class="stat-item">
+                    📊 Articles: <strong id="totalArticles">0</strong>
+                </div>
+                <div class="stat-item">
+                    🌐 Sources: <strong id="totalSources">0</strong>
+                </div>
+                <div class="stat-item">
+                    🕒 Updated: <strong id="lastUpdate">Never</strong>
+                </div>
+                <div class="stat-item">
+                    📈 Results: <strong id="resultsCount">0</strong>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Special Views (Bookmarks & Reading List) -->
+        <div class="special-views">
+            <button class="btn-special" onclick="displayBookmarkedArticles()">
+                ⭐ Bookmarks
+                <span class="count-badge" id="bookmarkCount">0</span>
+            </button>
+            <button class="btn-special" onclick="displayReadingList()">
+                📚 Reading List
+                <span class="count-badge" id="readingListCount">0</span>
+            </button>
+            <button class="btn-special" onclick="clearFilters()">
+                🔄 All Articles
+            </button>
+        </div>
+
+        <!-- Trending Topics Section -->
+        <section class="trending-section">
+            <h3>🔥 Trending Topics</h3>
+            <div class="trending-tags" id="trendingTopics">
+                <span class="trending-tag">Loading...</span>
+            </div>
+        </section>
+
+        <!-- Filters Section -->
+        <section class="filters-section">
+            <h2>🔍 Filters & Search</h2>
+            <div class="filters-content">
+                <div class="filter-group">
+                    <label for="searchInput">Search Articles</label>
+                    <input type="text" id="searchInput" placeholder="Search by title or description..." oninput="debounceSearch()">
+                </div>
+                <div class="filter-group">
+                    <label for="sourceFilter">Source</label>
+                    <select id="sourceFilter">
+                        <option value="">All Sources</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="categoryFilter">Category</label>
+                    <select id="categoryFilter">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button class="btn-primary" onclick="applyFilters()">Apply Filters</button>
+                </div>
+                <div class="filter-group">
+                    <button class="btn-secondary" onclick="clearFilters()">Clear Filters</button>
+                </div>
+            </div>
+
+            <!-- Category Tabs -->
+            <div class="category-tabs" id="categoryTabs">
+                <button class="tab-btn active" onclick="filterByCategory('')">All</button>
+            </div>
+        </section>
+
+        <!-- Loading Spinner -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading news articles...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage" style="display: none;">
+            <p>⚠️ Failed to load articles. Please try again later.</p>
+        </div>
+
+        <!-- News Grid -->
+        <section class="news-grid" id="newsGrid">
+            <!-- News cards will be dynamically inserted here -->
+        </section>
+
+        <!-- Analytics Section -->
+        <section class="analytics-section">
+            <h2>📊 Analytics Dashboard</h2>
+            
+            <div class="analytics-grid">
+                <!-- Export Controls -->
+                <div class="analytics-card">
+                    <h3>📥 Export Data</h3>
+                    <div class="export-buttons">
+                        <button class="btn-primary" onclick="exportData('json')">Export JSON</button>
+                        <button class="btn-primary" onclick="exportData('csv')">Export CSV</button>
+                    </div>
+                </div>
+
+                <!-- Source Distribution -->
+                <div class="analytics-card">
+                    <h3>📰 Articles by Source</h3>
+                    <div id="sourceChart" class="chart-container">
+                        <p class="loading-text">Loading chart...</p>
+                    </div>
+                </div>
+
+                <!-- Category Distribution -->
+                <div class="analytics-card">
+                    <h3>🏷️ Articles by Category</h3>
+                    <div id="categoryChart" class="chart-container">
+                        <p class="loading-text">Loading chart...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer style="text-align: center; padding: 2rem 0; color: var(--text-secondary); border-top: 1px solid var(--border-color); margin-top: 3rem;">
+        <p>🚀 Ultimate News Scraper v3.0 | Built with Flask + BeautifulSoup + APScheduler</p>
+        <p>✨ Features: Dark Mode • Bookmarks • Social Share • Sentiment Analysis • Trending Topics</p>
+        <p>Made with ❤️ for Hackathon | © 2024</p>
+    </footer>
+
+    <!-- Enhanced JavaScript -->
+    <script src="{{ url_for('static', filename='js/ultimate-script.js') }}"></script>
+</body>
+</html>

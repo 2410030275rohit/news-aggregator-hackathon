@@ -1,6 +1,7 @@
 """
-Dynamic Web Scraper Application
+Dynamic Web Scraper Application - v3.0 ULTIMATE
 Scrapes live news data and displays it on a web interface
+Features: Multi-source scraping, sentiment analysis, trending topics
 """
 
 from flask import Flask, render_template, jsonify, request, send_file
@@ -12,6 +13,8 @@ import sqlite3
 from datetime import datetime
 import logging
 import os
+import re
+from collections import Counter
 
 app = Flask(__name__)
 CORS(app)
@@ -243,6 +246,11 @@ def scrape_rss_feed():
 @app.route('/')
 def index():
     """Render the main page"""
+    return render_template('ultimate.html')
+
+@app.route('/v2')
+def index_v2():
+    """Render the v2.0 page"""
     return render_template('index.html')
 
 @app.route('/api/news')
@@ -401,6 +409,47 @@ def get_sources():
         return jsonify({
             'success': True,
             'sources': sources
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/trending')
+def get_trending_topics():
+    """Get trending topics/keywords from recent articles"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        # Get recent articles
+        cursor.execute('''
+            SELECT title, description
+            FROM news_articles
+            ORDER BY scraped_at DESC
+            LIMIT 100
+        ''')
+        
+        articles = cursor.fetchall()
+        conn.close()
+        
+        # Extract keywords
+        stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'been', 'be', 'have', 'has', 'had', 'will', 'would', 'could', 'should', 'may', 'can', 'said', 'say', 'says', 'this', 'that', 'these', 'those', 'it', 'its', 'after', 'over', 'more', 'than'}
+        
+        all_words = []
+        for article in articles:
+            text = (article[0] + ' ' + (article[1] or '')).lower()
+            words = re.findall(r'\b[a-z]{4,}\b', text)  # Words with 4+ letters
+            all_words.extend([w for w in words if w not in stop_words])
+        
+        # Count frequencies
+        word_freq = Counter(all_words)
+        trending = [{'word': word, 'count': count} for word, count in word_freq.most_common(20)]
+        
+        return jsonify({
+            'success': True,
+            'topics': trending
         })
     except Exception as e:
         return jsonify({
