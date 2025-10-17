@@ -3,7 +3,7 @@ Dynamic Web Scraper Application
 Scrapes live news data and displays it on a web interface
 """
 
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request, send_file
 from flask_cors import CORS
 from apscheduler.schedulers.background import BackgroundScheduler
 import requests
@@ -41,38 +41,62 @@ def init_db():
             description TEXT,
             url TEXT,
             source TEXT,
+            category TEXT,
+            image_url TEXT,
             scraped_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
+    ''')
+    
+    # Create index for faster queries
+    cursor.execute('''
+        CREATE INDEX IF NOT EXISTS idx_source ON news_articles(source)
+    ''')
+    cursor.execute('''
+        CREATE INDEX IF NOT EXISTS idx_category ON news_articles(category)
+    ''')
+    cursor.execute('''
+        CREATE INDEX IF NOT EXISTS idx_scraped_at ON news_articles(scraped_at DESC)
     ''')
     
     conn.commit()
     conn.close()
     logger.info("Database initialized successfully")
 
-def scrape_news():
-    """
-    Scrape live news from BBC News
-    This is a sample implementation - you can modify to scrape other sites
-    """
+def categorize_article(title, description):
+    """Auto-categorize article based on keywords"""
+    text = (title + " " + description).lower()
+    
+    categories = {
+        'Technology': ['tech', 'ai', 'software', 'computer', 'digital', 'cyber', 'robot', 'app', 'google', 'apple', 'microsoft', 'tech', 'internet', 'data'],
+        'Sports': ['football', 'soccer', 'cricket', 'tennis', 'sport', 'championship', 'tournament', 'league', 'player', 'match', 'game', 'team'],
+        'Politics': ['government', 'election', 'president', 'minister', 'parliament', 'political', 'vote', 'party', 'congress', 'senate'],
+        'Business': ['business', 'economy', 'market', 'stock', 'finance', 'company', 'trade', 'investment', 'bank', 'economic'],
+        'Health': ['health', 'medical', 'hospital', 'doctor', 'disease', 'vaccine', 'covid', 'medicine', 'patient'],
+        'Entertainment': ['movie', 'film', 'music', 'celebrity', 'actor', 'entertainment', 'hollywood', 'show', 'concert'],
+        'Science': ['science', 'research', 'study', 'discovery', 'scientist', 'space', 'nasa', 'climate']
+    }
+    
+    for category, keywords in categories.items():
+        if any(keyword in text for keyword in keywords):
+            return category
+    
+    return 'General'
+
+def scrape_source(source_name, source_url, source_config):
+    """Generic scraper for different news sources"""
+    articles = []
     try:
-        logger.info("Starting news scraping...")
-        
-        # Scrape BBC News (public website)
-        url = 'https://www.bbc.com/news'
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         }
         
-        response = requests.get(url, headers=headers, timeout=10)
+        response = requests.get(source_url, headers=headers, timeout=10)
         response.raise_for_status()
         
         soup = BeautifulSoup(response.content, 'html.parser')
         
-        # Find news articles (adjust selectors based on actual website structure)
-        articles = []
-        
-        # Try multiple selectors for better compatibility
-        article_elements = soup.find_all(['article', 'div'], class_=lambda x: x and ('article' in x.lower() or 'story' in x.lower()), limit=15)
+        # Find articles based on source configuration
+        article_elements = soup.find_all(['article', 'div'], limit=20)
         
         for article in article_elements:
             try:
@@ -91,43 +115,101 @@ def scrape_news():
                 link_elem = article.find('a', href=True)
                 article_url = link_elem['href'] if link_elem else ""
                 
+                # Fix relative URLs
                 if article_url and not article_url.startswith('http'):
-                    article_url = 'https://www.bbc.com' + article_url
+                    base_url = source_config.get('base_url', source_url)
+                    article_url = base_url + article_url if not article_url.startswith('/') else base_url.rstrip('/') + article_url
                 
-                if title and len(title) > 10:  # Filter out invalid entries
+                # Extract image
+                img_elem = article.find('img')
+                image_url = img_elem.get('src', '') if img_elem else ''
+                if image_url and not image_url.startswith('http'):
+                    base_url = source_config.get('base_url', source_url)
+                    image_url = base_url.rstrip('/') + image_url if image_url.startswith('/') else ''
+                
+                if title and len(title) > 10:
+                    category = categorize_article(title, description)
                     articles.append({
                         'title': title,
-                        'description': description[:300],  # Limit description length
+                        'description': description[:300],
                         'url': article_url,
-                        'source': 'BBC News'
+                        'source': source_name,
+                        'category': category,
+                        'image_url': image_url
                     })
             except Exception as e:
-                logger.error(f"Error parsing article: {e}")
+                logger.error(f"Error parsing article from {source_name}: {e}")
                 continue
         
-        # If BBC scraping doesn't work well, use a fallback RSS feed approach
-        if len(articles) < 5:
-            articles = scrape_rss_feed()
+    except Exception as e:
+        logger.error(f"Error scraping {source_name}: {e}")
+    
+    return articles
+
+def scrape_news():
+    """
+    Scrape live news from multiple sources
+    """
+    try:
+        logger.info("Starting multi-source news scraping...")
+        
+        # Configure multiple news sources
+        sources = {
+            'BBC News': {
+                'url': 'https://www.bbc.com/news',
+                'base_url': 'https://www.bbc.com'
+            },
+            'CNN': {
+                'url': 'https://www.cnn.com',
+                'base_url': 'https://www.cnn.com'
+            },
+            'Reuters': {
+                'url': 'https://www.reuters.com',
+                'base_url': 'https://www.reuters.com'
+            }
+        }
+        
+        all_articles = []
+        
+        # Scrape each source
+        for source_name, config in sources.items():
+            logger.info(f"Scraping {source_name}...")
+            articles = scrape_source(source_name, config['url'], config)
+            all_articles.extend(articles)
+            logger.info(f"Found {len(articles)} articles from {source_name}")
+        
+        # If regular scraping doesn't work well, use RSS fallback
+        if len(all_articles) < 10:
+            logger.info("Using RSS feed fallback...")
+            rss_articles = scrape_rss_feed()
+            all_articles.extend(rss_articles)
         
         # Store in database
-        if articles:
+        if all_articles:
             conn = get_db()
             cursor = conn.cursor()
             
-            # Clear old data (keep last 100 entries)
-            cursor.execute('DELETE FROM news_articles WHERE id NOT IN (SELECT id FROM news_articles ORDER BY scraped_at DESC LIMIT 100)')
+            # Clear old data (keep last 200 entries)
+            cursor.execute('DELETE FROM news_articles WHERE id NOT IN (SELECT id FROM news_articles ORDER BY scraped_at DESC LIMIT 200)')
             
             # Insert new articles
-            for article in articles:
+            for article in all_articles:
                 cursor.execute('''
-                    INSERT INTO news_articles (title, description, url, source)
-                    VALUES (?, ?, ?, ?)
-                ''', (article['title'], article['description'], article['url'], article['source']))
+                    INSERT INTO news_articles (title, description, url, source, category, image_url)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ''', (
+                    article['title'], 
+                    article['description'], 
+                    article['url'], 
+                    article['source'],
+                    article.get('category', 'General'),
+                    article.get('image_url', '')
+                ))
             
             conn.commit()
             conn.close()
             
-            logger.info(f"Successfully scraped and stored {len(articles)} articles")
+            logger.info(f"Successfully scraped and stored {len(all_articles)} articles from {len(sources)} sources")
         else:
             logger.warning("No articles found during scraping")
             
@@ -165,26 +247,49 @@ def index():
 
 @app.route('/api/news')
 def get_news():
-    """API endpoint to get scraped news"""
+    """API endpoint to get scraped news with filtering and search"""
     try:
+        # Get query parameters
+        source = request.args.get('source', '')
+        category = request.args.get('category', '')
+        search = request.args.get('search', '')
+        limit = int(request.args.get('limit', 50))
+        
         conn = get_db()
         cursor = conn.cursor()
         
-        cursor.execute('''
-            SELECT title, description, url, source, scraped_at
-            FROM news_articles
-            ORDER BY scraped_at DESC
-            LIMIT 50
-        ''')
+        # Build query with filters
+        query = 'SELECT title, description, url, source, category, image_url, scraped_at FROM news_articles WHERE 1=1'
+        params = []
+        
+        if source:
+            query += ' AND source = ?'
+            params.append(source)
+        
+        if category:
+            query += ' AND category = ?'
+            params.append(category)
+        
+        if search:
+            query += ' AND (title LIKE ? OR description LIKE ?)'
+            search_term = f'%{search}%'
+            params.extend([search_term, search_term])
+        
+        query += ' ORDER BY scraped_at DESC LIMIT ?'
+        params.append(limit)
+        
+        cursor.execute(query, params)
         
         articles = []
         for row in cursor.fetchall():
             articles.append({
-                'title': row['title'],
-                'description': row['description'],
-                'url': row['url'],
-                'source': row['source'],
-                'scraped_at': row['scraped_at']
+                'title': row[0],
+                'description': row[1],
+                'url': row[2],
+                'source': row[3],
+                'category': row[4],
+                'image_url': row[5],
+                'scraped_at': row[6]
             })
         
         conn.close()
@@ -192,6 +297,11 @@ def get_news():
         return jsonify({
             'success': True,
             'count': len(articles),
+            'filters': {
+                'source': source,
+                'category': category,
+                'search': search
+            },
             'articles': articles
         })
         
@@ -225,19 +335,133 @@ def get_stats():
         cursor = conn.cursor()
         
         cursor.execute('SELECT COUNT(*) as total FROM news_articles')
-        total = cursor.fetchone()['total']
+        total = cursor.fetchone()[0]
         
         cursor.execute('SELECT MAX(scraped_at) as last_update FROM news_articles')
-        last_update = cursor.fetchone()['last_update']
+        last_update = cursor.fetchone()[0]
+        
+        # Get counts by source
+        cursor.execute('SELECT source, COUNT(*) as count FROM news_articles GROUP BY source')
+        sources = [{'name': row[0], 'count': row[1]} for row in cursor.fetchall()]
+        
+        # Get counts by category
+        cursor.execute('SELECT category, COUNT(*) as count FROM news_articles GROUP BY category ORDER BY count DESC')
+        categories = [{'name': row[0], 'count': row[1]} for row in cursor.fetchall()]
         
         conn.close()
         
         return jsonify({
             'success': True,
             'total_articles': total,
-            'last_update': last_update
+            'last_update': last_update,
+            'sources': sources,
+            'categories': categories
         })
         
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/categories')
+def get_categories():
+    """Get list of available categories"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT DISTINCT category FROM news_articles WHERE category IS NOT NULL ORDER BY category')
+        categories = [row[0] for row in cursor.fetchall()]
+        
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'categories': categories
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/sources')
+def get_sources():
+    """Get list of available news sources"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT DISTINCT source FROM news_articles WHERE source IS NOT NULL ORDER BY source')
+        sources = [row[0] for row in cursor.fetchall()]
+        
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'sources': sources
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/export/<format>')
+def export_data(format):
+    """Export articles to JSON or CSV"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT title, description, url, source, category, scraped_at
+            FROM news_articles
+            ORDER BY scraped_at DESC
+        ''')
+        
+        articles = []
+        for row in cursor.fetchall():
+            articles.append({
+                'title': row[0],
+                'description': row[1],
+                'url': row[2],
+                'source': row[3],
+                'category': row[4],
+                'scraped_at': row[5]
+            })
+        
+        conn.close()
+        
+        if format == 'json':
+            return jsonify({
+                'success': True,
+                'count': len(articles),
+                'articles': articles
+            })
+        elif format == 'csv':
+            import csv
+            import io
+            
+            output = io.StringIO()
+            writer = csv.DictWriter(output, fieldnames=['title', 'description', 'url', 'source', 'category', 'scraped_at'])
+            writer.writeheader()
+            writer.writerows(articles)
+            
+            output.seek(0)
+            return send_file(
+                io.BytesIO(output.getvalue().encode()),
+                mimetype='text/csv',
+                as_attachment=True,
+                download_name='news_articles.csv'
+            )
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Invalid format. Use json or csv'
+            }), 400
+            
     except Exception as e:
         return jsonify({
             'success': False,

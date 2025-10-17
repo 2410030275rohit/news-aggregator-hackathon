@@ -6,6 +6,7 @@
     <title>Live News Scraper - Dynamic Website</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhanced-styles.css') }}">
 </head>
 <body>
     <div class="container">
@@ -13,12 +14,16 @@
         <header class="header">
             <div class="header-content">
                 <h1 class="logo">📰 Live News Scraper</h1>
-                <p class="tagline">Real-time news updates from around the world</p>
+                <p class="tagline">Real-time news updates from multiple sources worldwide</p>
             </div>
             <div class="stats-bar">
                 <div class="stat-item">
                     <span class="stat-label">Total Articles:</span>
                     <span class="stat-value" id="totalArticles">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Sources:</span>
+                    <span class="stat-value" id="totalSources">0</span>
                 </div>
                 <div class="stat-item">
                     <span class="stat-label">Last Update:</span>
@@ -27,8 +32,39 @@
                 <button class="btn-refresh" id="refreshBtn" onclick="manualScrape()">
                     🔄 Refresh Now
                 </button>
+                <button class="btn-export" onclick="exportData('csv')">
+                    📥 Export CSV
+                </button>
             </div>
         </header>
+
+        <!-- Filters and Search -->
+        <div class="filters-section">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Search articles..." oninput="debounceSearch()">
+            </div>
+            
+            <div class="filter-group">
+                <label>Filter by Source:</label>
+                <select id="sourceFilter" onchange="applyFilters()">
+                    <option value="">All Sources</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label>Filter by Category:</label>
+                <select id="categoryFilter" onchange="applyFilters()">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            
+            <button class="btn-clear-filters" onclick="clearFilters()">Clear Filters</button>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="category-tabs" id="categoryTabs">
+            <button class="tab-btn active" onclick="filterByCategory('')">All</button>
+        </div>
 
         <!-- Loading Indicator -->
         <div class="loading" id="loading">
@@ -41,24 +77,46 @@
             <p>⚠️ Failed to load articles. Please try again.</p>
         </div>
 
+        <!-- Results Info -->
+        <div class="results-info" id="resultsInfo">
+            <span id="resultsCount">0</span> articles found
+        </div>
+
         <!-- News Grid -->
         <main class="news-grid" id="newsGrid">
             <!-- News articles will be dynamically loaded here -->
         </main>
 
+        <!-- Analytics Dashboard -->
+        <section class="analytics-section">
+            <h2>📊 Analytics Dashboard</h2>
+            <div class="analytics-grid">
+                <div class="analytics-card">
+                    <h3>Articles by Source</h3>
+                    <div id="sourceChart" class="chart-container"></div>
+                </div>
+                <div class="analytics-card">
+                    <h3>Articles by Category</h3>
+                    <div id="categoryChart" class="chart-container"></div>
+                </div>
+            </div>
+        </section>
+
         <!-- Footer -->
         <footer class="footer">
-            <p>🚀 Built with Python Flask & Web Scraping | Auto-updates every 30 minutes</p>
+            <p>🚀 Built with Python Flask & Multi-Source Web Scraping | Auto-updates every 30 minutes</p>
             <p class="tech-stack">
                 <span>Python</span>
                 <span>Flask</span>
                 <span>BeautifulSoup</span>
                 <span>SQLite</span>
                 <span>APScheduler</span>
+                <span>Multi-Source</span>
+                <span>Search & Filter</span>
             </p>
         </footer>
     </div>
 
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/enhanced-script.js') }}"></script>
 </body>
 </html>
