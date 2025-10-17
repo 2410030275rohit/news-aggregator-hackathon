@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NewsHub - Your Ultimate News Aggregator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modern-styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Modern Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-newspaper"></i>
+                <span class="brand-text">News<span class="brand-accent">Hub</span></span>
+            </div>
+            
+            <div class="nav-search">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Search articles, topics, sources..." class="search-input">
+            </div>
+            
+            <div class="nav-actions">
+                <button class="nav-btn" id="bookmarksBtn" title="Bookmarks">
+                    <i class="fas fa-bookmark"></i>
+                    <span class="badge" id="bookmarkCount">0</span>
+                </button>
+                <button class="nav-btn" id="readingListBtn" title="Reading List">
+                    <i class="fas fa-clock"></i>
+                    <span class="badge" id="readingCount">0</span>
+                </button>
+                <button class="nav-btn" id="themeToggle" title="Toggle Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">Stay Informed with <span class="gradient-text">Real-Time News</span></h1>
+            <p class="hero-subtitle">Aggregating news from 16+ trusted sources worldwide</p>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <i class="fas fa-newspaper"></i>
+                    <div class="stat-content">
+                        <span class="stat-number" id="totalArticles">0</span>
+                        <span class="stat-label">Articles</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-globe"></i>
+                    <div class="stat-content">
+                        <span class="stat-number" id="totalSources">0</span>
+                        <span class="stat-label">Sources</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-tags"></i>
+                    <div class="stat-content">
+                        <span class="stat-number" id="totalCategories">0</span>
+                        <span class="stat-label">Categories</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filter Section -->
+    <section class="filters-section">
+        <div class="container">
+            <div class="filters-wrapper">
+                <div class="filter-tabs">
+                    <button class="tab-btn active" data-category="all">
+                        <i class="fas fa-th"></i> All News
+                    </button>
+                    <button class="tab-btn" data-category="Technology">
+                        <i class="fas fa-laptop-code"></i> Technology
+                    </button>
+                    <button class="tab-btn" data-category="Business">
+                        <i class="fas fa-chart-line"></i> Business
+                    </button>
+                    <button class="tab-btn" data-category="Health">
+                        <i class="fas fa-heartbeat"></i> Health
+                    </button>
+                    <button class="tab-btn" data-category="Science">
+                        <i class="fas fa-flask"></i> Science
+                    </button>
+                    <button class="tab-btn" data-category="Sports">
+                        <i class="fas fa-football-ball"></i> Sports
+                    </button>
+                    <button class="tab-btn" data-category="Entertainment">
+                        <i class="fas fa-film"></i> Entertainment
+                    </button>
+                </div>
+                
+                <div class="filter-controls">
+                    <select id="sourceFilter" class="custom-select">
+                        <option value="all">All Sources</option>
+                    </select>
+                    <select id="sortFilter" class="custom-select">
+                        <option value="latest">Latest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="source">By Source</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Loading State -->
+            <div id="loadingState" class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>Loading latest news...</p>
+            </div>
+
+            <!-- News Grid -->
+            <div id="newsGrid" class="news-grid"></div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <i class="fas fa-inbox"></i>
+                <h3>No Articles Found</h3>
+                <p>Try adjusting your filters or search terms</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Trending Topics Sidebar -->
+    <aside class="trending-sidebar" id="trendingSidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-fire"></i> Trending Topics</h3>
+            <button class="close-btn" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="trending-content" id="trendingContent">
+            <div class="loading-spinner"></div>
+        </div>
+    </aside>
+
+    <!-- Floating Action Buttons -->
+    <div class="fab-container">
+        <button class="fab" id="trendingFab" title="Trending Topics">
+            <i class="fas fa-fire"></i>
+        </button>
+        <button class="fab" id="analyticsFab" title="Analytics">
+            <i class="fas fa-chart-pie"></i>
+        </button>
+        <button class="fab" id="scrollTopFab" title="Scroll to Top" style="display: none;">
+            <i class="fas fa-arrow-up"></i>
+        </button>
+    </div>
+
+    <!-- Analytics Modal -->
+    <div id="analyticsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-chart-pie"></i> Analytics Dashboard</h2>
+                <button class="close-btn" onclick="closeAnalytics()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="analytics-grid">
+                    <div class="chart-container">
+                        <h3>Articles by Source</h3>
+                        <canvas id="sourceChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Articles by Category</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="export-section">
+                    <h3>Export Data</h3>
+                    <div class="export-buttons">
+                        <button class="btn btn-primary" onclick="exportData('json')">
+                            <i class="fas fa-file-code"></i> Export as JSON
+                        </button>
+                        <button class="btn btn-primary" onclick="exportData('csv')">
+                            <i class="fas fa-file-csv"></i> Export as CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Article Modal -->
+    <div id="articleModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <button class="close-btn" onclick="closeArticleModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="articleModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/modern-script.js') }}"></script>
+</body>
+</html>

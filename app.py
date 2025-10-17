@@ -383,6 +383,11 @@ def index():
     """Render the main page"""
     return render_template('ultimate.html')
 
+@app.route('/modern')
+def modern():
+    """Render the modern redesigned page"""
+    return render_template('modern.html')
+
 @app.route('/v2')
 def index_v2():
     """Render the v2.0 page"""
