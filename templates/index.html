@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live News Scraper - Dynamic Website</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">📰 Live News Scraper</h1>
+                <p class="tagline">Real-time news updates from around the world</p>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-label">Total Articles:</span>
+                    <span class="stat-value" id="totalArticles">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Last Update:</span>
+                    <span class="stat-value" id="lastUpdate">Never</span>
+                </div>
+                <button class="btn-refresh" id="refreshBtn" onclick="manualScrape()">
+                    🔄 Refresh Now
+                </button>
+            </div>
+        </header>
+
+        <!-- Loading Indicator -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading news articles...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage" style="display: none;">
+            <p>⚠️ Failed to load articles. Please try again.</p>
+        </div>
+
+        <!-- News Grid -->
+        <main class="news-grid" id="newsGrid">
+            <!-- News articles will be dynamically loaded here -->
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🚀 Built with Python Flask & Web Scraping | Auto-updates every 30 minutes</p>
+            <p class="tech-stack">
+                <span>Python</span>
+                <span>Flask</span>
+                <span>BeautifulSoup</span>
+                <span>SQLite</span>
+                <span>APScheduler</span>
+            </p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
