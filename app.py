@@ -10,7 +10,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 import requests
 from bs4 import BeautifulSoup
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 import os
 import re
@@ -44,7 +44,7 @@ def init_db():
             description TEXT,
             full_content TEXT,
             summary TEXT,
-            url TEXT,
+            url TEXT UNIQUE,
             source TEXT,
             category TEXT,
             image_url TEXT,
@@ -324,21 +324,25 @@ def scrape_news():
             # Clear old data (keep last 500 entries to accommodate more sources)
             cursor.execute('DELETE FROM news_articles WHERE id NOT IN (SELECT id FROM news_articles ORDER BY scraped_at DESC LIMIT 500)')
             
-            # Insert new articles
+            # Insert new articles (skip duplicates by URL)
             for article in all_articles:
-                cursor.execute('''
-                    INSERT INTO news_articles (title, description, full_content, summary, url, source, category, image_url)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ''', (
-                    article['title'], 
-                    article['description'],
-                    article.get('full_content', article['description']),
-                    article.get('summary', article['description'][:200]),
-                    article['url'], 
-                    article['source'],
-                    article.get('category', 'General'),
-                    article.get('image_url', '')
-                ))
+                # Check if article with this URL already exists
+                cursor.execute('SELECT id FROM news_articles WHERE url = ?', (article['url'],))
+                if cursor.fetchone() is None:
+                    # Only insert if URL doesn't exist
+                    cursor.execute('''
+                        INSERT INTO news_articles (title, description, full_content, summary, url, source, category, image_url)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ''', (
+                        article['title'], 
+                        article['description'],
+                        article.get('full_content', article['description']),
+                        article.get('summary', article['description'][:200]),
+                        article['url'], 
+                        article['source'],
+                        article.get('category', 'General'),
+                        article.get('image_url', '')
+                    ))
             
             conn.commit()
             conn.close()
@@ -654,11 +658,8 @@ def start_scheduler():
     """Start the background scheduler for automated scraping"""
     scheduler = BackgroundScheduler()
     
-    # Schedule scraping every 30 minutes
-    scheduler.add_job(func=scrape_news, trigger="interval", minutes=30)
-    
-    # Also scrape once at startup
-    scheduler.add_job(func=scrape_news)
+    # Schedule scraping every 30 minutes (will run immediately at startup, then every 30 min)
+    scheduler.add_job(func=scrape_news, trigger="interval", minutes=30, next_run_time=datetime.now())
     
     scheduler.start()
     logger.info("Scheduler started - scraping every 30 minutes")
