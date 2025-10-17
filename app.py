@@ -553,6 +553,52 @@ def get_sources():
             'error': str(e)
         }), 500
 
+@app.route('/api/search')
+def search_news():
+    """Search for news articles by keyword"""
+    try:
+        # Get search query from URL parameters
+        query = request.args.get('q', '').strip()
+        
+        # Return empty array if no query provided
+        if not query:
+            return jsonify([])
+        
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        # Search in title, description, and full_content
+        search_pattern = f'%{query}%'
+        cursor.execute('''
+            SELECT id, title, description, full_content, summary, url, source, category, image_url, scraped_at
+            FROM news_articles
+            WHERE title LIKE ? OR description LIKE ? OR full_content LIKE ?
+            ORDER BY scraped_at DESC
+            LIMIT 100
+        ''', (search_pattern, search_pattern, search_pattern))
+        
+        articles = []
+        for row in cursor.fetchall():
+            articles.append({
+                'id': row[0],
+                'title': row[1],
+                'description': row[2],
+                'full_content': row[3],
+                'summary': row[4],
+                'url': row[5],
+                'source': row[6],
+                'category': row[7],
+                'image_url': row[8],
+                'scraped_at': row[9]
+            })
+        
+        conn.close()
+        return jsonify(articles)
+        
+    except Exception as e:
+        logger.error(f"Error in search: {e}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/trending')
 def get_trending_topics():
     """Get trending topics/keywords from recent articles"""
