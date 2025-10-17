@@ -366,6 +366,11 @@ function createNewsCard(article, index, articleId) {
     
     const isBookmarkedArticle = isBookmarked(articleId);
     const bookmarkIcon = isBookmarkedArticle ? '⭐' : '☆';
+    
+    // Prepare summary and full content
+    const summary = article.summary || article.description;
+    const fullContent = article.full_content || article.description;
+    const hasFullContent = fullContent && fullContent.length > summary.length;
 
     card.innerHTML = `
         ${imageHtml}
@@ -378,13 +383,29 @@ function createNewsCard(article, index, articleId) {
             <span class="news-time">${timeAgo}</span>
         </div>
         <h2 class="news-title">${escapeHtml(article.title)}</h2>
-        <p class="news-description">${escapeHtml(article.description)}</p>
+        
+        <!-- Summary Section (always visible) -->
+        <div class="news-summary" id="summary-${index}">
+            <p class="news-description"><strong>📝 Summary:</strong> ${escapeHtml(summary)}</p>
+        </div>
+        
+        <!-- Full Content Section (collapsible) -->
+        ${hasFullContent ? `
+        <div class="news-full-content" id="content-${index}" style="display: none;">
+            <p class="news-description">${escapeHtml(fullContent)}</p>
+        </div>
+        <button class="btn-read-more" onclick="toggleContent(${index})">
+            <span id="toggle-text-${index}">📖 Read Full Story</span>
+        </button>
+        ` : ''}
+        
         <div class="news-meta">
             <span class="reading-time">📖 ${article.readingTime || 1} min read</span>
+            ${article.url ? `<a href="${escapeHtml(article.url)}" target="_blank" class="external-link" title="View on original website">🔗 Source</a>` : ''}
         </div>
+        
         <div class="news-actions">
-            ${article.url ? `<a href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer" class="news-link">Read Full Article</a>` : ''}
-            <button class="btn-icon bookmark-btn" onclick="toggleBookmark('${articleId}', ${JSON.stringify(article).replace(/"/g, '&quot;')})" title="Bookmark">
+            <button class="btn-icon bookmark-btn ${isBookmarkedArticle ? 'active' : ''}" onclick="toggleBookmark('${articleId}', ${JSON.stringify(article).replace(/"/g, '&quot;')})" title="Bookmark">
                 ${bookmarkIcon}
             </button>
             <button class="btn-icon" onclick="addToReadingList('${articleId}', ${JSON.stringify(article).replace(/"/g, '&quot;')})" title="Read Later">
@@ -395,16 +416,44 @@ function createNewsCard(article, index, articleId) {
                     📤
                 </button>
                 <div class="share-dropdown">
-                    <button onclick="shareOnTwitter('${escapeHtml(article.title)}', '${escapeHtml(article.url)}')">🐦 Twitter</button>
-                    <button onclick="shareOnFacebook('${escapeHtml(article.url)}')">📘 Facebook</button>
-                    <button onclick="shareOnLinkedIn('${escapeHtml(article.title)}', '${escapeHtml(article.url)}')">💼 LinkedIn</button>
-                    <button onclick="copyLink('${escapeHtml(article.url)}')">🔗 Copy Link</button>
+                    <button onclick="shareOnTwitter('${escapeHtml(article.title)}', '${escapeHtml(article.url || window.location.href)}')">🐦 Twitter</button>
+                    <button onclick="shareOnFacebook('${escapeHtml(article.url || window.location.href)}')">📘 Facebook</button>
+                    <button onclick="shareOnLinkedIn('${escapeHtml(article.title)}', '${escapeHtml(article.url || window.location.href)}')">💼 LinkedIn</button>
+                    <button onclick="copyArticleText('${index}')">� Copy Summary</button>
                 </div>
             </div>
         </div>
     `;
 
     return card;
+}
+
+// Toggle between summary and full content
+function toggleContent(index) {
+    const summary = document.getElementById(`summary-${index}`);
+    const fullContent = document.getElementById(`content-${index}`);
+    const toggleText = document.getElementById(`toggle-text-${index}`);
+    
+    if (fullContent.style.display === 'none') {
+        summary.style.display = 'none';
+        fullContent.style.display = 'block';
+        toggleText.textContent = '📝 Show Summary';
+    } else {
+        summary.style.display = 'block';
+        fullContent.style.display = 'none';
+        toggleText.textContent = '📖 Read Full Story';
+    }
+}
+
+// Copy article summary to clipboard
+function copyArticleText(index) {
+    const summary = document.getElementById(`summary-${index}`);
+    const text = summary.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('📋 Summary copied to clipboard!');
+    }).catch(() => {
+        showToast('❌ Failed to copy');
+    });
 }
 
 // (Continue with rest of functions...)

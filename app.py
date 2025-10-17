@@ -42,6 +42,8 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
             description TEXT,
+            full_content TEXT,
+            summary TEXT,
             url TEXT,
             source TEXT,
             category TEXT,
@@ -85,6 +87,59 @@ def categorize_article(title, description):
     
     return 'General'
 
+def generate_summary(text, max_sentences=3):
+    """Generate intelligent summary from article text"""
+    if not text or len(text.strip()) < 50:
+        return text
+    
+    # Split into sentences
+    sentences = re.split(r'(?<=[.!?])\s+', text)
+    
+    # If text is already short, return as is
+    if len(sentences) <= max_sentences:
+        return text
+    
+    # Score sentences based on position and keyword importance
+    stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'been', 'be', 'have', 'has', 'had', 'this', 'that', 'these', 'those', 'it', 'its'}
+    
+    # Extract keywords from all text
+    words = re.findall(r'\b[a-z]{4,}\b', text.lower())
+    word_freq = Counter([w for w in words if w not in stop_words])
+    
+    # Score each sentence
+    sentence_scores = []
+    for i, sentence in enumerate(sentences[:10]):  # Only consider first 10 sentences
+        score = 0
+        
+        # Position bonus (first sentences are usually important)
+        if i == 0:
+            score += 3
+        elif i == 1:
+            score += 2
+        
+        # Word frequency score
+        sentence_words = re.findall(r'\b[a-z]{4,}\b', sentence.lower())
+        for word in sentence_words:
+            if word in word_freq:
+                score += word_freq[word]
+        
+        # Length bonus (prefer medium-length sentences)
+        word_count = len(sentence.split())
+        if 10 <= word_count <= 25:
+            score += 2
+        
+        sentence_scores.append((score, i, sentence))
+    
+    # Get top sentences
+    sentence_scores.sort(reverse=True, key=lambda x: x[0])
+    top_sentences = sentence_scores[:max_sentences]
+    
+    # Sort by original position to maintain coherence
+    top_sentences.sort(key=lambda x: x[1])
+    
+    summary = ' '.join([s[2] for s in top_sentences])
+    return summary
+
 def scrape_source(source_name, source_url, source_config):
     """Generic scraper for different news sources"""
     articles = []
@@ -110,9 +165,18 @@ def scrape_source(source_name, source_url, source_config):
                     
                 title = title_elem.get_text(strip=True)
                 
-                # Extract description
+                # Extract description and full content
                 desc_elem = article.find('p')
                 description = desc_elem.get_text(strip=True) if desc_elem else "No description available"
+                
+                # Extract all paragraphs for full content
+                all_paragraphs = article.find_all('p')
+                full_content = ' '.join([p.get_text(strip=True) for p in all_paragraphs[:5]])  # First 5 paragraphs
+                if not full_content:
+                    full_content = description
+                
+                # Generate summary
+                summary = generate_summary(full_content, max_sentences=3)
                 
                 # Extract URL
                 link_elem = article.find('a', href=True)
@@ -135,6 +199,8 @@ def scrape_source(source_name, source_url, source_config):
                     articles.append({
                         'title': title,
                         'description': description[:300],
+                        'full_content': full_content[:1000],  # Limit to 1000 chars
+                        'summary': summary,
                         'url': article_url,
                         'source': source_name,
                         'category': category,
@@ -198,11 +264,13 @@ def scrape_news():
             # Insert new articles
             for article in all_articles:
                 cursor.execute('''
-                    INSERT INTO news_articles (title, description, url, source, category, image_url)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO news_articles (title, description, full_content, summary, url, source, category, image_url)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ''', (
                     article['title'], 
-                    article['description'], 
+                    article['description'],
+                    article.get('full_content', article['description']),
+                    article.get('summary', article['description'][:200]),
                     article['url'], 
                     article['source'],
                     article.get('category', 'General'),
@@ -267,7 +335,7 @@ def get_news():
         cursor = conn.cursor()
         
         # Build query with filters
-        query = 'SELECT title, description, url, source, category, image_url, scraped_at FROM news_articles WHERE 1=1'
+        query = 'SELECT title, description, full_content, summary, url, source, category, image_url, scraped_at FROM news_articles WHERE 1=1'
         params = []
         
         if source:
@@ -293,11 +361,13 @@ def get_news():
             articles.append({
                 'title': row[0],
                 'description': row[1],
-                'url': row[2],
-                'source': row[3],
-                'category': row[4],
-                'image_url': row[5],
-                'scraped_at': row[6]
+                'full_content': row[2] or row[1],
+                'summary': row[3] or row[1][:200],
+                'url': row[4],
+                'source': row[5],
+                'category': row[6],
+                'image_url': row[7],
+                'scraped_at': row[8]
             })
         
         conn.close()
