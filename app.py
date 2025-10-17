@@ -222,8 +222,9 @@ def scrape_news():
     try:
         logger.info("Starting multi-source news scraping...")
         
-        # Configure multiple news sources
+        # Configure multiple news sources - ALL TYPES OF NEWS!
         sources = {
+            # General News
             'BBC News': {
                 'url': 'https://www.bbc.com/news',
                 'base_url': 'https://www.bbc.com'
@@ -235,6 +236,68 @@ def scrape_news():
             'Reuters': {
                 'url': 'https://www.reuters.com',
                 'base_url': 'https://www.reuters.com'
+            },
+            'The Guardian': {
+                'url': 'https://www.theguardian.com/international',
+                'base_url': 'https://www.theguardian.com'
+            },
+            
+            # Technology News
+            'TechCrunch': {
+                'url': 'https://techcrunch.com',
+                'base_url': 'https://techcrunch.com'
+            },
+            'The Verge': {
+                'url': 'https://www.theverge.com',
+                'base_url': 'https://www.theverge.com'
+            },
+            'Wired': {
+                'url': 'https://www.wired.com',
+                'base_url': 'https://www.wired.com'
+            },
+            
+            # Business & Finance
+            'Bloomberg': {
+                'url': 'https://www.bloomberg.com',
+                'base_url': 'https://www.bloomberg.com'
+            },
+            'CNBC': {
+                'url': 'https://www.cnbc.com',
+                'base_url': 'https://www.cnbc.com'
+            },
+            'Financial Times': {
+                'url': 'https://www.ft.com',
+                'base_url': 'https://www.ft.com'
+            },
+            
+            # Sports
+            'ESPN': {
+                'url': 'https://www.espn.com',
+                'base_url': 'https://www.espn.com'
+            },
+            'BBC Sport': {
+                'url': 'https://www.bbc.com/sport',
+                'base_url': 'https://www.bbc.com'
+            },
+            
+            # Entertainment
+            'Variety': {
+                'url': 'https://variety.com',
+                'base_url': 'https://variety.com'
+            },
+            'Hollywood Reporter': {
+                'url': 'https://www.hollywoodreporter.com',
+                'base_url': 'https://www.hollywoodreporter.com'
+            },
+            
+            # Science & Health
+            'Science Daily': {
+                'url': 'https://www.sciencedaily.com',
+                'base_url': 'https://www.sciencedaily.com'
+            },
+            'Medical News Today': {
+                'url': 'https://www.medicalnewstoday.com',
+                'base_url': 'https://www.medicalnewstoday.com'
             }
         }
         
@@ -258,8 +321,8 @@ def scrape_news():
             conn = get_db()
             cursor = conn.cursor()
             
-            # Clear old data (keep last 200 entries)
-            cursor.execute('DELETE FROM news_articles WHERE id NOT IN (SELECT id FROM news_articles ORDER BY scraped_at DESC LIMIT 200)')
+            # Clear old data (keep last 500 entries to accommodate more sources)
+            cursor.execute('DELETE FROM news_articles WHERE id NOT IN (SELECT id FROM news_articles ORDER BY scraped_at DESC LIMIT 500)')
             
             # Insert new articles
             for article in all_articles:
@@ -329,7 +392,7 @@ def get_news():
         source = request.args.get('source', '')
         category = request.args.get('category', '')
         search = request.args.get('search', '')
-        limit = int(request.args.get('limit', 50))
+        limit = int(request.args.get('limit', 100))  # Increased from 50 to 100 for more sources
         
         conn = get_db()
         cursor = conn.cursor()
